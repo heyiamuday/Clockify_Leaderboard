@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clockify Leaderboard - WoH Team</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .stats-bar {
+            background: #ecf0f1;
+            padding: 20px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .stat {
+            flex: 1;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 1px;
+        }
+
+        .leaderboard {
+            padding: 30px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: transform 0.2s;
+        }
+
+        .leaderboard-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .rank {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c3e50;
+            width: 50px;
+        }
+
+        .rank.gold { color: #f39c12; }
+        .rank.silver { color: #95a5a6; }
+        .rank.bronze { color: #cd7f32; }
+
+        .user-info {
+            flex: 1;
+            margin-left: 20px;
+        }
+
+        .user-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .user-stats {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .hours {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #27ae60;
+        }
+
+        .last-updated {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏆 WoH Clockify Leaderboard</h1>
+            <p>Time tracking champions of Warriors of Hell</p>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat">
+                <div class="stat-number" id="total-users">-</div>
+                <div class="stat-label">Active Users</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="total-hours">-</div>
+                <div class="stat-label">Total Hours</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="total-projects">-</div>
+                <div class="stat-label">Projects</div>
+            </div>
+        </div>
+
+        <div class="leaderboard" id="leaderboard">
+            <!-- Leaderboard items will be populated by JavaScript -->
+        </div>
+
+        <div class="last-updated" id="last-updated">
+            Loading...
+        </div>
+    </div>
+
+    <script>
+        async function loadLeaderboard() {
+            try {
+                const response = await fetch('leaderboard_data.json');
+                const data = await response.json();
+
+                // Update stats
+                document.getElementById('total-users').textContent = data.leaderboard.length;
+                document.getElementById('total-hours').textContent = 
+                    data.leaderboard.reduce((sum, user) => sum + user.total_hours, 0).toFixed(1);
+                document.getElementById('total-projects').textContent = 
+                    data.leaderboard.reduce((sum, user) => sum + user.projects_count, 0);
+
+                // Update leaderboard
+                const leaderboardEl = document.getElementById('leaderboard');
+                leaderboardEl.innerHTML = data.leaderboard.map(user => {
+                    let rankClass = '';
+                    if (user.rank === 1) rankClass = 'gold';
+                    else if (user.rank === 2) rankClass = 'silver';
+                    else if (user.rank === 3) rankClass = 'bronze';
+
+                    return `
+                        <div class="leaderboard-item">
+                            <div class="rank ${rankClass}">#${user.rank}</div>
+                            <div class="user-info">
+                                <div class="user-name">${user.name}</div>
+                                <div class="user-stats">
+                                    ${user.projects_count} projects • ${user.entries_count} entries • 
+                                    ${user.avg_hours_per_day}h/day avg
+                                </div>
+                            </div>
+                            <div class="hours">${user.total_hours}h</div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Update timestamp
+                document.getElementById('last-updated').textContent = 
+                    `Last updated: ${new Date(data.updated_at).toLocaleString()}`;
+
+            } catch (error) {
+                console.error('Error loading leaderboard:', error);
+                document.getElementById('leaderboard').innerHTML = 
+                    '<p style="text-align: center; color: #e74c3c;">Failed to load leaderboard data</p>';
+            }
+        }
+
+        // Load leaderboard on page load
+        loadLeaderboard();
+
+        // Refresh every 5 minutes
+        setInterval(loadLeaderboard, 5 * 60 * 1000);
+    </script>
+</body>
+</html>

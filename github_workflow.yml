@@ -1,0 +1,40 @@
+
+name: Update Clockify Leaderboard
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  update-leaderboard:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    - name: Install dependencies
+      run: |
+        pip install requests
+
+    - name: Generate leaderboard data
+      env:
+        CLOCKIFY_API_KEY: ${{ secrets.CLOCKIFY_API_KEY }}
+        CLOCKIFY_WORKSPACE_ID: ${{ secrets.CLOCKIFY_WORKSPACE_ID }}
+      run: |
+        python update_leaderboard.py
+
+    - name: Commit and push changes
+      uses: stefanzweifel/git-auto-commit-action@v4
+      with:
+        commit_message: 'Auto-update leaderboard data'
+        file_pattern: 'leaderboard_data.json'
+        commit_user_name: 'Leaderboard Bot'
+        commit_user_email: 'bot@example.com'
